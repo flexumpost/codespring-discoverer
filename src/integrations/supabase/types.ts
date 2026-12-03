@@ -21,6 +21,7 @@ export type Database = {
           id: string
           label: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -46,6 +47,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -78,6 +80,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -107,6 +110,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audience: string
           body: string
@@ -133,6 +137,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -158,6 +163,7 @@ export type Database = {
           logged_in_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -186,6 +192,7 @@ export type Database = {
           old_value: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -238,6 +245,7 @@ export type Database = {
           tracking_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action_rejected_reason?: string | null
           chosen_action?: string | null
@@ -306,6 +314,7 @@ export type Database = {
           status: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           due_at?: string
@@ -349,6 +358,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           channel: string
@@ -389,6 +399,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -430,6 +441,7 @@ export type Database = {
           source: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           flag_after?: boolean | null
@@ -479,6 +491,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -524,6 +537,7 @@ export type Database = {
           org_slug: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           id?: number
@@ -551,6 +565,7 @@ export type Database = {
           plan_type: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount_text?: string | null
           charge_id?: string | null
@@ -593,6 +608,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -614,6 +630,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -641,6 +658,7 @@ export type Database = {
           tier: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           field_key: string
@@ -669,6 +687,7 @@ export type Database = {
           tour_completed_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -703,10 +722,11 @@ export type Database = {
           responded_at: string | null
           sent_address: string
           shipment_numbers: number[]
-          shipment_snapshot: Json
+          shipment_snapshot: NonNullable<Json>
           status: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_body: string
@@ -720,7 +740,7 @@ export type Database = {
           responded_at?: string | null
           sent_address: string
           shipment_numbers?: number[]
-          shipment_snapshot?: Json
+          shipment_snapshot?: NonNullable<Json>
           status?: string
           tenant_id: string
         }
@@ -737,7 +757,7 @@ export type Database = {
           responded_at?: string | null
           sent_address?: string
           shipment_numbers?: number[]
-          shipment_snapshot?: Json
+          shipment_snapshot?: NonNullable<Json>
           status?: string
           tenant_id?: string
         }
@@ -761,6 +781,7 @@ export type Database = {
           new_tenant_type_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -804,6 +825,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           phone_number?: string | null
@@ -836,6 +858,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -854,21 +877,22 @@ export type Database = {
       }
       tenant_types: {
         Row: {
-          allowed_actions: Json
+          allowed_actions: NonNullable<Json>
           created_at: string
           description: string | null
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
-          allowed_actions?: Json
+          allowed_actions?: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
           name: string
         }
         Update: {
-          allowed_actions?: Json
+          allowed_actions?: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
@@ -883,6 +907,7 @@ export type Database = {
           tenant_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -941,6 +966,7 @@ export type Database = {
           welcome_email_sent_at: string | null
           zoho_account_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           billed_by_company?: string | null
@@ -1028,6 +1054,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1058,6 +1085,7 @@ export type Database = {
           tenant_type_name: string | null
           welcome_email_status: string | null
         }
+        ComputedFields: never
         Insert: {
           address_transfer_status?: string | null
           company_name?: string | null
@@ -1105,7 +1133,7 @@ export type Database = {
     Functions: {
       archive_mail_item: { Args: { _id: string }; Returns: string }
       claim_new_mail_batches: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           due_at: string
@@ -1128,7 +1156,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
@@ -1156,8 +1187,11 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_operator: { Args: never; Returns: boolean }
-      is_operator_administrator: { Args: never; Returns: boolean }
+      is_operator: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_operator_administrator: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       mail_item_operator_fields_unchanged: {
         Args: {
           _id: string
@@ -1186,7 +1220,7 @@ export type Database = {
         }
         Returns: number
       }
-      my_tenant_ids: { Args: never; Returns: string[] }
+      my_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       next_default_pickup:
         | {
             Args: { _hour: number; _is_package: boolean; _tier: string }
@@ -1202,7 +1236,10 @@ export type Database = {
             Returns: string
           }
       owned_tenant_ids: { Args: { _user_id: string }; Returns: string[] }
-      pause_idle_new_mail_worker: { Args: never; Returns: undefined }
+      pause_idle_new_mail_worker: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
