@@ -254,22 +254,38 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // --- Validate webhook secret ---
+    // --- Validate webhook secret (Zoho or onboarding system) ---
     const webhookSecret = Deno.env.get("ZOHO_WEBHOOK_SECRET");
-    if (!webhookSecret) {
-      console.error("ZOHO_WEBHOOK_SECRET not configured");
+    const onboardingSecret = Deno.env.get("ONBOARDING_WEBHOOK_SECRET");
+    if (!webhookSecret && !onboardingSecret) {
+      console.error("ZOHO_WEBHOOK_SECRET and ONBOARDING_WEBHOOK_SECRET not configured");
       return new Response(JSON.stringify({ error: "Server misconfigured" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const timingSafeEqual = (a: string, b: string): boolean => {
+      const enc = new TextEncoder();
+      const ab = enc.encode(a);
+      const bb = enc.encode(b);
+      const len = Math.max(ab.length, bb.length);
+      let diff = ab.length ^ bb.length;
+      for (let i = 0; i < len; i++) diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+      return diff === 0;
+    };
+
     const url = new URL(req.url);
     const secretParam = url.searchParams.get("secret");
     const secretHeader = req.headers.get("x-webhook-secret");
     const providedSecret = secretParam || secretHeader;
+    const providedOnboarding = req.headers.get("x-onboarding-secret");
 
-    if (providedSecret !== webhookSecret) {
+    const isZoho = !!webhookSecret && !!providedSecret && timingSafeEqual(providedSecret, webhookSecret);
+    const isOnboarding = !isZoho && !!onboardingSecret && !!providedOnboarding &&
+      timingSafeEqual(providedOnboarding, onboardingSecret);
+
+    if (!isZoho && !isOnboarding) {
       console.warn("Invalid webhook secret provided");
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -286,6 +302,7 @@ Deno.serve(async (req) => {
     }).passthrough().safeParse(body);
     if (!validation.success) return new Response(JSON.stringify({ error: validation.error.flatten() }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const zohoAccountId = validation.data.zoho_account_id ?? null;
+    const logPayload = isOnboarding ? { ...body, source: "onboarding" } : body;
 
     const companyName =
       body.account_name ||
@@ -382,7 +399,7 @@ Deno.serve(async (req) => {
         resolved_action: "afvist",
         success: false,
         error_message: "Mangler firmanavn (account_name) i payload",
-        payload: body,
+        payload: logPayload,
       });
       return new Response(
         JSON.stringify({ error: "company_name or account_name required" }),
@@ -417,7 +434,7 @@ Deno.serve(async (req) => {
         await logWebhookEvent(adminClient, {
           company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
           resolved_action: "ophoert_samarbejde", success: false,
-          error_message: "Ingen lejer fundet med dette firmanavn", payload: body,
+          error_message: "Ingen lejer fundet med dette firmanavn", payload: logPayload,
         });
         return new Response(
           JSON.stringify({ success: true, message: "No tenant found", company_name: companyName }),
@@ -436,7 +453,7 @@ Deno.serve(async (req) => {
         await logWebhookEvent(adminClient, {
           company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
           resolved_action: "ophoert_samarbejde", tenant_id: existingTenant.id, success: false,
-          error_message: "Lejertypen 'Retur til afsender' findes ikke", payload: body,
+          error_message: "Lejertypen 'Retur til afsender' findes ikke", payload: logPayload,
         });
         return new Response(
           JSON.stringify({ error: "Tenant type 'Retur til afsender' not found" }),
@@ -455,7 +472,7 @@ Deno.serve(async (req) => {
           company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
           resolved_action: "ophoert_samarbejde", tenant_id: existingTenant.id,
           tenant_type_name: "Retur til afsender", success: false,
-          error_message: deactivateError.message, payload: body,
+          error_message: deactivateError.message, payload: logPayload,
         });
         return new Response(
           JSON.stringify({ error: "Failed to update tenant", detail: deactivateError.message }),
@@ -469,7 +486,7 @@ Deno.serve(async (req) => {
         resolved_action: "ophoert_samarbejde", tenant_id: existingTenant.id,
         tenant_type_name: "Retur til afsender",
         address_transfer_status: "ikke_relevant", welcome_email_status: "ikke_relevant",
-        success: true, payload: body,
+        success: true, payload: logPayload,
       });
       return new Response(
         JSON.stringify({ success: true, tenant_id: existingTenant.id, action: "ended" }),
@@ -484,7 +501,7 @@ Deno.serve(async (req) => {
         company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
         resolved_action: "ignoreret", tenant_id: existingTenant?.id ?? null,
         address_transfer_status: "ikke_relevant", welcome_email_status: "ikke_relevant",
-        success: true, payload: body,
+        success: true, payload: logPayload,
       });
       return new Response(
         JSON.stringify({ success: true, message: "Status ignored", status: rawStatus }),
@@ -529,7 +546,7 @@ Deno.serve(async (req) => {
         await logWebhookEvent(adminClient, {
           company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
           resolved_action: "aktiv_adresseservice", tenant_id: existingTenant?.id ?? null,
-          success: false, error_message: "Standard lejertype 'Lite' ikke fundet", payload: body,
+          success: false, error_message: "Standard lejertype 'Lite' ikke fundet", payload: logPayload,
         });
         return new Response(
           JSON.stringify({ error: "Default tenant type not found" }),
@@ -603,7 +620,7 @@ Deno.serve(async (req) => {
           resolved_action: "aktiv_adresseservice", tenant_id: existingTenant.id,
           tenant_type_name: resolvedTypeName, address_transfer_status: "fejlet",
           welcome_email_status: "ikke_sendt", success: false,
-          error_message: updateError.message, payload: body,
+          error_message: updateError.message, payload: logPayload,
         });
         return new Response(
           JSON.stringify({ error: "Failed to update tenant", detail: updateError.message }),
@@ -627,7 +644,7 @@ Deno.serve(async (req) => {
           company_name: companyName, contact_email: contactEmail, raw_status: rawStatus,
           resolved_action: "aktiv_adresseservice", tenant_type_name: resolvedTypeName,
           address_transfer_status: "fejlet", welcome_email_status: "ikke_sendt",
-          success: false, error_message: insertError.message, payload: body,
+          success: false, error_message: insertError.message, payload: logPayload,
         });
         return new Response(
           JSON.stringify({ error: "Failed to create tenant", detail: insertError.message }),
@@ -697,7 +714,7 @@ Deno.serve(async (req) => {
       welcome_email_status: welcomeStatus,
       success: welcomeStatus !== "fejlet",
       error_message: welcomeError,
-      payload: body,
+      payload: logPayload,
     });
 
     return new Response(
