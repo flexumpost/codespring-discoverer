@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -545,6 +545,16 @@ const OperatorDashboard = () => {
   });
 
   const activeFilter = CARD_FILTERS.find((cf) => cf.title === selectedCard);
+  const scanView = selectedCard === t("operatorDashboard.openAndScan");
+  const scanFilter = CARD_FILTERS.find((cf) => cf.title === t("operatorDashboard.openAndScan"))!;
+  // Use the card's existing due-date rule for both the count and the visible queue.
+  const scanGroup = (item: MailItem): "today" | "later" | "done" => {
+    if (!isUnprocessed(item)) return "done";
+    return scanFilter.countFilter!(item) ? "today" : "later";
+  };
+  const scanGroupLabel = (group: "today" | "later" | "done") => t(`operatorDashboard.${{
+    today: "scanToday", later: "scanLater", done: "scanCompleted",
+  }[group]}`);
   const cardFiltered = activeFilter ? mailItems.filter(activeFilter.filter) : mailItems;
   const filteredItems = searchQuery
     ? cardFiltered.filter((item) => {
@@ -600,6 +610,11 @@ const OperatorDashboard = () => {
     }
     const aDone = isDoneItem(a);
     const bDone = isDoneItem(b);
+    if (scanView) {
+      const priority = { today: 0, later: 1, done: 2 };
+      const groupDiff = priority[scanGroup(a)] - priority[scanGroup(b)];
+      if (groupDiff !== 0) return groupDiff;
+    }
     if (aDone !== bDone) return aDone ? 1 : -1;
     const diff = getProcessingDate(a).getTime() - getProcessingDate(b).getTime();
     if (diff !== 0) return diff;
@@ -688,6 +703,12 @@ const OperatorDashboard = () => {
             <Label htmlFor="op-filter-unprocessed" className="cursor-pointer">{t("common.unprocessed")}</Label>
           </div>
         </div>
+        {scanView && (
+          <div className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-3">
+            <p className="font-semibold">{t("operatorDashboard.scanTodayCount", { count: displayItems.filter(item => scanGroup(item) === "today").length })}</p>
+            <p className="text-sm text-muted-foreground">{t("operatorDashboard.scanQueueHint")}</p>
+          </div>
+        )}
         {displayItems.length === 0 ? (
           <p className="text-muted-foreground">{t("operatorDashboard.noItems")}</p>
         ) : (
@@ -705,7 +726,9 @@ const OperatorDashboard = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {displayItems.map((item) => {
+              {displayItems.map((item, index) => {
+                const group = scanView ? scanGroup(item) : null;
+                const startsGroup = group && (index === 0 || scanGroup(displayItems[index - 1]) !== group);
                 const canDropScan = itemNeedsScan(item) && !(item as any).scan_url && !!item.tenant_id;
                 const handleRowDrop = async (e: React.DragEvent) => {
                   e.preventDefault();
@@ -732,6 +755,14 @@ const OperatorDashboard = () => {
                   }
                 };
                 return (
+                <Fragment key={item.id}>
+                {startsGroup && (
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableCell colSpan={8} className="py-3 font-semibold">
+                      {scanGroupLabel(group)} ({displayItems.filter(row => scanGroup(row) === group).length})
+                    </TableCell>
+                  </TableRow>
+                )}
                 <TableRow
                   key={item.id}
                   className={cn("cursor-pointer", getMailRowColor({ ...item, effectiveAction: item.chosen_action ?? (item.mail_type === "pakke" ? item.tenants?.default_package_action : item.tenants?.default_mail_action) ?? null }), dragOverItemId === item.id && canDropScan && "ring-2 ring-primary ring-inset bg-primary/5")}
@@ -782,6 +813,9 @@ const OperatorDashboard = () => {
                     </span>
                   </TableCell>
                   <TableCell>
+                    {group === "today" && (
+                      <Badge className="mb-1 mr-2">{t("operatorDashboard.scanToday")}</Badge>
+                    )}
                     <Badge variant="outline">{getOperatorStatusDisplay(item, t)}</Badge>
                     {item.status === "sendt_med_postnord" && item.tracking_number && (
                       <Button
@@ -823,6 +857,7 @@ const OperatorDashboard = () => {
                     )}
                   </TableCell>
                 </TableRow>
+                </Fragment>
                 );
               })}
             </TableBody>
