@@ -6,6 +6,7 @@ import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { mailSummary, scanSummary, notificationRecipients, escapeMailHtml } from '../_shared/new-mail-summary.ts';
 import { NewShipmentEmail } from '../_shared/email-templates/new-shipment.tsx';
 import { WelcomeShipmentEmail } from '../_shared/email-templates/welcome-shipment.tsx';
+import { onboardingLinkExpiry } from '../_shared/onboarding-link.ts';
 
 Deno.serve(async request => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -73,7 +74,7 @@ Deno.serve(async request => {
               const { data: owner, error: oe } = await db.auth.admin.getUserById(tenant.user_id);
               if (oe) throw oe;
               if (owner.user && !owner.user.last_sign_in_at) {
-                const { data: token, error: tokenError } = await db.from('onboarding_tokens').insert({ email: ownerEmail, expires_at: new Date(Date.now() + 86400000).toISOString() }).select('token').single();
+                const { data: token, error: tokenError } = await db.from('onboarding_tokens').insert({ email: ownerEmail, expires_at: onboardingLinkExpiry() }).select('token').single();
                 if (tokenError) throw tokenError;
                 onboardingUrl = `https://post.flexum.dk/set-password?onboarding_token=${token.token}`;
               }

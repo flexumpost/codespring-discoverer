@@ -16,7 +16,7 @@ Brevet kan ikke scannes nu: det er registreret som sendt med DAO 21. december kl
 1. **Rette fejlbeskeden**, så udløbne, brugte og ugyldige links viser "Linket er udløbet" med knappen "Anmod om nyt link".
 2. **Lade knappen åbne feltet til nyt link direkte.** I dag lander man på den almindelige loginside og skal selv finde "Glemt adgangskode".
 3. **Rette teksten ved rigtige tekniske fejl**, så den ikke lover, at linket er gyldigt, og vises på dansk eller engelsk efter brugerens sprog.
-4. **Sende Waqar ét nyt link** til waqarahmedkhan2727@gmail.com. Det gælder i 24 timer. Mailen får emnet "Nulstil din adgangskode".
+4. **Sende Waqar ét nyt link** til [waqarahmedkhan2727@gmail.com](mailto:waqarahmedkhan2727@gmail.com). Det gælder i 24 timer. Mailen får emnet "Nulstil din adgangskode".
 
 Punkt 1-3 virker først på post.flexum.dk, når du har udgivet ændringen. Punkt 4 virker uafhængigt af det.
 
@@ -35,8 +35,8 @@ Punkt 1-3 virker først på post.flexum.dk, når du har udgivet ændringen. Punk
 
 ## Valgfrie idéer (ikke med i planen)
 
-- Forlænge linkets gyldighed fra 24 timer til fx 7 dage.
-- Sende nye links til de omkring 80 lejere, der aldrig har logget ind.
+- Forlænge linkets gyldighed fra 24 timer til fx 7 dage. - JA, gør dette
+- Sende nye links til de omkring 80 lejere, der aldrig har logget ind. - NEJ, gør ikke dette.
 
 ## Tekniske detaljer
 

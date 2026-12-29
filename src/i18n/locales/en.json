@@ -100,6 +100,7 @@
     "resetEmailSent": "We have sent a link to reset your password."
   },
   "setPassword": {
+    "technicalError": "A technical error occurred. Please try again shortly, or contact Flexum Coworking if it continues.",
     "title": "Create your password",
     "subtitle": "Choose a password to complete your account",
     "waitingForLink": "Please wait while we verify your link...",

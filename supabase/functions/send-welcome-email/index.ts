@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { renderAsync } from "npm:@react-email/components@0.0.22";
 import { WelcomeEmail } from "../_shared/email-templates/welcome.tsx";
+import { onboardingLinkExpiry } from "../_shared/onboarding-link.ts";
 
 function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -144,12 +145,12 @@ Deno.serve(async (req) => {
         .map((p: string) => `<p style="font-size:14px;color:hsl(215.4,16.3%,46.9%);line-height:1.6;margin:0 0 12px">${p.trim()}</p>`)
         .join("");
 
-      // Use provided recovery link, otherwise create a custom 24h onboarding link.
+      // Use provided recovery link, otherwise create a custom onboarding link.
       // Mail scanners prefetch links, so raw one-time auth links get consumed before
       // the tenant clicks — the onboarding token is only consumed from inside the app.
       let recoveryLink: string | null = recovery_links?.[tenant.id] || null;
       if (!recoveryLink) {
-        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        const expiresAt = onboardingLinkExpiry();
         const { data: tokenRow, error: tokenError } = await supabaseAdmin
           .from("onboarding_tokens")
           .insert({ email: tenant.contact_email, expires_at: expiresAt })

@@ -2,6 +2,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
+import { onboardingLinkExpiry } from "../_shared/onboarding-link.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -71,10 +72,10 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Use a custom 24h onboarding token instead of the raw one-time auth link.
+    // Use a custom onboarding token instead of the raw one-time auth link.
     // Mail scanners (Outlook/Hotmail) prefetch links and would otherwise consume
     // the one-time token before the user clicks it.
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const expiresAt = onboardingLinkExpiry()
     const { data: tokenRow, error: tokenError } = await supabase
       .from('onboarding_tokens')
       .insert({ email: cleanEmail, expires_at: expiresAt })

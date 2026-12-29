@@ -100,6 +100,7 @@
     "resetEmailSent": "Vi har sendt et link til nulstilling af din adgangskode."
   },
   "setPassword": {
+    "technicalError": "Der opstod en teknisk fejl. Prøv igen om lidt, eller kontakt Flexum Coworking, hvis fejlen fortsætter.",
     "title": "Opret din adgangskode",
     "subtitle": "Vælg en adgangskode for at fuldføre din konto",
     "waitingForLink": "Vent venligst mens vi bekræfter dit link...",

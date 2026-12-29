@@ -78,7 +78,7 @@ const ResendInviteButton = ({ tenant }: { tenant: ResendInviteTenant }) => {
         if (res.data?.error) throw new Error(res.data.error);
       } else {
         // No user yet — create the account silently, then send the welcome email
-        // (that channel is logged and uses a scanner-safe 24h onboarding link)
+        // (that channel is logged and uses a scanner-safe onboarding link)
         const res = await supabase.functions.invoke("create-tenant-user", {
           body: {
             tenant_ids: [tenant.id],

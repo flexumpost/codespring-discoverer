@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import flexumLogo from "@/assets/flexum-coworking-logo.png";
+
+const DEAD_LINK_ERRORS = ["token_used", "token_expired", "invalid_token"];
 
 type PendingToken =
   | { kind: "onboarding"; token: string }
@@ -41,7 +44,7 @@ const SetPasswordPage = () => {
       return;
     }
 
-    // 1. Custom 24h onboarding token
+    // 1. Custom onboarding token
     const onboardingToken = searchParams.get("onboarding_token");
     if (onboardingToken) {
       setPending({ kind: "onboarding", token: onboardingToken });
@@ -89,7 +92,11 @@ const SetPasswordPage = () => {
         const { data, error } = await supabase.functions.invoke("consume-onboarding-token", {
           body: { token: pending.token },
         });
-        if (data?.error === "token_used" || data?.error === "token_expired" || data?.error === "invalid_token") {
+        // invoke() returns data: null for non-2xx answers; the reason is in the response body.
+        const reason = error instanceof FunctionsHttpError
+          ? (await error.context.json().catch(() => null))?.error
+          : data?.error;
+        if (DEAD_LINK_ERRORS.includes(reason)) {
           setLinkExpired(true);
           setPending(null);
           return;
@@ -200,7 +207,7 @@ const SetPasswordPage = () => {
               <p className="text-center text-muted-foreground">
                 {t("setPassword.linkExpiredCanRequestNew")}
               </p>
-              <Button className="w-full" onClick={() => navigate("/login")}>
+              <Button className="w-full" onClick={() => navigate("/login?reset=1")}>
                 {t("setPassword.requestNewLink")}
               </Button>
               <Button variant="link" className="w-full" onClick={() => navigate("/login")}>
@@ -225,7 +232,7 @@ const SetPasswordPage = () => {
             <div className="space-y-4">
               {technicalError && (
                 <p className="text-center text-sm text-destructive">
-                  Der opstod en teknisk fejl. Linket er stadig gyldigt, så prøv igen.
+                  {t("setPassword.technicalError")}
                 </p>
               )}
               <Button className="w-full" onClick={handleConfirm} disabled={confirming}>

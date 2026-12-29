@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,8 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [forgotMode, setForgotMode] = useState(searchParams.get("reset") === "1");
   const [resetEmail, setResetEmail] = useState("");
   const { toast } = useToast();
   const navigate = useNavigate();

@@ -4,6 +4,7 @@ import { NewShipmentEmail } from "../_shared/email-templates/new-shipment.tsx";
 import { ShipmentDispatchedEmail } from "../_shared/email-templates/shipment-dispatched.tsx";
 import { WelcomeShipmentEmail } from "../_shared/email-templates/welcome-shipment.tsx";
 import { formatDanishDate, renderEmailTemplate } from "../_shared/render-email-template.ts";
+import { onboardingLinkExpiry } from "../_shared/onboarding-link.ts";
 
 function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -127,7 +128,7 @@ Deno.serve(async (req) => {
     // Auto-detect: does the tenant's user still need to set a password?
     // If the user has never signed in, treat this send as a welcome/onboarding
     // send regardless of what the client passed, so the email carries a fresh
-    // 24h onboarding link instead of pointing to /login.
+    // onboarding link instead of pointing to /login.
     let needsOnboarding = false;
     if (tenant.user_id) {
       try {
@@ -260,11 +261,11 @@ Deno.serve(async (req) => {
       if (prof?.email) loginEmail = prof.email;
     }
     if (effectiveIsNew && tenant.user_id) {
-      // Generate a custom onboarding token valid for 24 hours
+      // Generate a custom onboarding token
       const origin = "https://post.flexum.dk";
       let confirmationUrl = loginUrl;
 
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const expiresAt = onboardingLinkExpiry();
       const { data: tokenRow, error: tokenError } = await supabaseAdmin
         .from("onboarding_tokens")
         .insert({ email: loginEmail, expires_at: expiresAt })

@@ -5,6 +5,7 @@ import { WelcomeEmail } from "../_shared/email-templates/welcome.tsx";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { matchZohoTenant } from "../_shared/zoho-onboarding.ts";
+import { onboardingLinkExpiry } from "../_shared/onboarding-link.ts";
 
 function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,7 +50,7 @@ async function logWebhookEvent(
 }
 
 // Ensure an auth user exists for the tenant contact, link it to the tenant,
-// and return a 24h onboarding link so the welcome email can set a password.
+// and return a 7-day onboarding link so the welcome email can set a password.
 async function ensureTenantUser(
   adminClient: ReturnType<typeof createClient>,
   tenantId: string,
@@ -107,9 +108,9 @@ async function ensureTenantUser(
         .is("user_id", null);
     }
 
-    // Create onboarding token (24h) for the set-password flow
+    // Create onboarding token for the set-password flow
     let onboardingUrl: string | null = null;
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = onboardingLinkExpiry();
     const { data: tokenRow, error: tokenError } = await adminClient
       .from("onboarding_tokens")
       .insert({ email: normalized, expires_at: expiresAt })
