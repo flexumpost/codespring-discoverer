@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MailItemLogSheet } from "@/components/MailItemLogSheet";
 import { ChooseActionDialog } from "@/components/ChooseActionDialog";
-import { buildActionCards, isMailCompleted } from "@/lib/mailActions";
+import { buildActionCards, canReactivateMail, isMailCompleted } from "@/lib/mailActions";
 import { baseTier, getNextFreeDay, hasMondayAndThursday, lettersPortoIncluded, isFreeScanDay } from "@/lib/tiers";
 import type { Database } from "@/integrations/supabase/types";
 import type { TFunction } from "i18next";
@@ -1180,7 +1180,7 @@ const TenantDashboard = ({ overrideTenantId }: TenantDashboardProps = {}) => {
                     className="h-8 text-xs whitespace-nowrap"
                     data-tour="mail-action"
                     onClick={() => setActionDialogItem(item)}
-                    disabled={hasUnpaidInvoice}
+                    disabled={hasUnpaidInvoice || (item.status === "arkiveret" && !canReactivateMail(item))}
                   >
                     {t("tenantDashboard.selectAction")}
                   </Button>
@@ -1312,7 +1312,7 @@ const TenantDashboard = ({ overrideTenantId }: TenantDashboardProps = {}) => {
                 {t("tenantDashboard.downloadScan")}
               </Button>
             )}
-            {selectedItem?.status === "arkiveret" && selectedItem?.chosen_action !== "destruer" && (
+            {selectedItem && canReactivateMail(selectedItem) && (
               <Button
                 variant="outline"
                 onClick={() => reactivateMutation.mutate(selectedItem!.id)}

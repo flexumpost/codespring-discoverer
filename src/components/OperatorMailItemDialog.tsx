@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Trash2, ScanLine, ShieldX, AlertTriangle, Archive, HandCoins } from "lucide-react";
 import { PhotoHoverPreview } from "@/components/PhotoHoverPreview";
 import { ScanThumbnail } from "@/components/ScanThumbnail";
+import { canReactivateMail, isPickedUpMail } from "@/lib/mailActions";
 import type { Tables, Database } from "@/integrations/supabase/types";
 
 type MailItem = Tables<"mail_items"> & {
@@ -64,8 +65,8 @@ export function OperatorMailItemDialog({
 
   const isDestroyed = item.chosen_action === "destruer" && item.status === "arkiveret";
   const isPendingDestruction = item.chosen_action === "destruer" && item.status !== "arkiveret";
-  const isPickedUp = item.chosen_action === "afhentet" && item.status === "arkiveret";
-  const isArchivedByUser = item.status === "arkiveret" && item.chosen_action !== "destruer" && item.chosen_action !== "afhentet";
+  const isPickedUp = isPickedUpMail(item);
+  const isArchivedByUser = canReactivateMail(item);
   const isSent = item.status === "sendt_med_dao" || item.status === "sendt_med_postnord";
   const isSentRetur = item.status === "sendt_retur";
   const isFinalized = isDestroyed || isPickedUp || isSent || isSentRetur || item.status === "arkiveret";
@@ -368,7 +369,7 @@ export function OperatorMailItemDialog({
             </div>
           )}
 
-          {item.chosen_action && !isPendingDestruction && !isDestroyed && (
+          {item.chosen_action && !isPendingDestruction && !isDestroyed && !isPickedUp && (
             <div className="flex items-center justify-between rounded-md border border-orange-300 bg-orange-50 p-3">
               <div className="flex items-center gap-2">
                 <ShieldX className="h-4 w-4 text-orange-600" />

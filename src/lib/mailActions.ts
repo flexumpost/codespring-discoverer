@@ -43,6 +43,16 @@ export function formatI18nDate(date: Date, t: TFunction): string {
 
 /* ── Completion state ── */
 
+/** Picked-up mail has left the building: it can only be archived, never reactivated or changed. */
+export function isPickedUpMail(item: { chosen_action: string | null }): boolean {
+  return item.chosen_action === "afhentet";
+}
+
+/** Archived mail can be reactivated unless it was picked up or destroyed. */
+export function canReactivateMail(item: { chosen_action: string | null; status: string }): boolean {
+  return item.status === "arkiveret" && !isPickedUpMail(item) && item.chosen_action !== "destruer";
+}
+
 /** True when a mail item has been fully handled (sent, scanned, picked up or destroyed) and may be archived. */
 export function isMailCompleted(item: {
   chosen_action: string | null;
@@ -54,7 +64,7 @@ export function isMailCompleted(item: {
     item.status === "sendt_med_postnord" ||
     item.status === "sendt_retur" ||
     !!item.scan_url ||
-    item.chosen_action === "afhentet" ||
+    isPickedUpMail(item) ||
     item.chosen_action === "destruer"
   );
 }
@@ -266,8 +276,7 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
     item.status === "sendt_med_dao" ||
     item.status === "sendt_med_postnord" ||
     item.status === "sendt_retur";
-  const isPickedUp = item.chosen_action === "afhentet";
-  const isDestroyedDone = isArchived && item.chosen_action === "destruer";
+  const isPickedUp = isPickedUpMail(item);
   const isScanned = !!item.scan_url && !isArchived && !isSent;
   const hasPendingChoice = !!item.chosen_action && !isArchived && !isSent && !isPickedUp && !item.scan_url;
 
@@ -275,10 +284,9 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
   const compact = (...kinds: (ActionCard | null)[]): ActionCard[] =>
     kinds.filter((c): c is ActionCard => !!c);
 
-  // 1. Archived → just reactivate
+  // 1. Archived → just reactivate (never for picked up or destroyed items)
   if (isArchived) {
-    if (isDestroyedDone) return []; // cannot reactivate destroyed items
-    return [specialReactivate(t)];
+    return canReactivateMail(item) ? [specialReactivate(t)] : [];
   }
 
   // 2. Sent / picked up → archive
