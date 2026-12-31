@@ -18,6 +18,7 @@ import { MailItemLogSheet } from "@/components/MailItemLogSheet";
 import { OperatorMailItemDialog } from "@/components/OperatorMailItemDialog";
 import { cn } from "@/lib/utils";
 import { getMailRowColor } from "@/lib/mailRowColor";
+import { isDestroyedMail, isGoneMail, isScanOutcome } from "@/lib/mailActions";
 import { baseTier, hasMondayAndThursday, getNextMondayOrThursday, lettersPortoIncluded, isFreeScanDay } from "@/lib/tiers";
 import { PhotoHoverPreview } from "@/components/PhotoHoverPreview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -27,8 +28,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 function isUnprocessed(item: MailItem): boolean {
   const doneStatuses = ["sendt_med_dao", "sendt_med_postnord", "sendt_retur", "arkiveret"];
   if (doneStatuses.includes(item.status)) return false;
-  if (item.chosen_action === "afhentet") return false;
-  if (item.scan_url) return false;
+  if (isGoneMail(item)) return false;
+  // A scanned letter with a new action (e.g. shipment) is work again.
+  if (isScanOutcome(item)) return false;
   return true;
 }
 
@@ -148,11 +150,14 @@ function formatPickupDisplay(item: MailItem, t: (key: string, opts?: any) => str
 }
 
 function getOperatorStatusDisplay(item: MailItem, t: (key: string, opts?: any) => string): string {
-  if (item.chosen_action === "afhentet" && item.status === "arkiveret") {
+  if (item.chosen_action === "afhentet") {
     const d = new Date(item.updated_at);
     return `${t("statusDisplay.pickedUp")} ${formatI18nDateTime(d, t)}`;
   }
-  if (item.status === "arkiveret" && item.chosen_action !== "destruer") {
+  if (isDestroyedMail(item)) {
+    return t(item.scan_url ? "statusDisplay.letterDestroyed" : "statusDisplay.shipmentDestroyed");
+  }
+  if (item.status === "arkiveret") {
     return t("statusDisplay.archivedByUser");
   }
   if (item.status === "sendt_med_dao") {
@@ -213,9 +218,6 @@ function getOperatorStatusDisplay(item: MailItem, t: (key: string, opts?: any) =
     return `${t("statusDisplay.scanOrdered")} ${formatI18nDateTime(updated, t)}`;
   }
   if (action === "destruer") {
-    if (item.status === "arkiveret") {
-      return t("statusDisplay.shipmentDestroyed");
-    }
     const updated = new Date(item.updated_at);
     return `${t("statusDisplay.shouldDestroy")} ${formatI18nDateTime(updated, t)}`;
   }
@@ -320,7 +322,7 @@ function getItemFee(item: MailItem, pricing: Record<string, Record<string, Recor
   if (!tier) return "—";
 
   if (item.mail_type === "pakke") {
-    if (item.chosen_action === "destruer") return "0 kr.";
+    if (item.chosen_action === "destruer" || item.chosen_action === "destrueret") return "0 kr.";
     const tier2 = baseTier(item.tenants?.tenant_types?.name);
     if (item.chosen_action === "afhentning") {
       if (tier2 === "Plus") return "10 kr.";
@@ -459,7 +461,7 @@ const OperatorDashboard = () => {
       title: t("operatorDashboard.destroy"),
       icon: Trash2,
       color: "text-destructive",
-      filter: (item: MailItem) => item.chosen_action === "destruer",
+      filter: (item: MailItem) => item.chosen_action === "destruer" || item.chosen_action === "destrueret",
       countFilter: (item: MailItem) => item.chosen_action === "destruer" && item.status !== "arkiveret",
     },
     {

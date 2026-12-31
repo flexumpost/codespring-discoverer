@@ -73,7 +73,9 @@ Deno.serve(async (req) => {
       .from("mail_items")
       .select("id, stamp_number, mail_type, tenant_id, scanned_at, tenants(company_name)")
       .not("scanned_at", "is", null)
-      .neq("status", "arkiveret")
+      .in("status", ["ny", "afventer_handling", "ulaest", "laest"])
+      // Skip letters where another action was chosen, or that are already picked up or destroyed.
+      .or("chosen_action.is.null,chosen_action.in.(scan,standard_scan)")
       .lte("scanned_at", endOfCutoff);
 
     if (itemsErr) throw itemsErr;

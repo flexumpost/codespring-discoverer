@@ -720,6 +720,8 @@
     "send": "Shipment",
     "afhentning": "Pickup",
     "gratis_afhentning": "Free pickup",
+    "afhentet": "Picked up",
+    "destrueret": "Destroyed",
     "destruer": "Destroy",
     "daglig": "Office delivery",
     "anden_afhentningsdag": "Other pickup day",

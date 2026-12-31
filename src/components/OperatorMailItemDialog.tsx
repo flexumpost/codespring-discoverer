@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Trash2, ScanLine, ShieldX, AlertTriangle, Archive, HandCoins } from "lucide-react";
 import { PhotoHoverPreview } from "@/components/PhotoHoverPreview";
 import { ScanThumbnail } from "@/components/ScanThumbnail";
-import { canReactivateMail, isPickedUpMail } from "@/lib/mailActions";
+import { isDestroyedMail } from "@/lib/mailActions";
 import type { Tables, Database } from "@/integrations/supabase/types";
 
 type MailItem = Tables<"mail_items"> & {
@@ -63,13 +63,13 @@ export function OperatorMailItemDialog({
     ?? (item.mail_type === "pakke" ? item.tenants?.default_package_action : item.tenants?.default_mail_action)
     ?? null;
 
-  const isDestroyed = item.chosen_action === "destruer" && item.status === "arkiveret";
+  const isDestroyed = isDestroyedMail(item);
   const isPendingDestruction = item.chosen_action === "destruer" && item.status !== "arkiveret";
-  const isPickedUp = isPickedUpMail(item);
-  const isArchivedByUser = canReactivateMail(item);
+  const isPickedUp = item.chosen_action === "afhentet";
+  const isArchived = item.status === "arkiveret";
   const isSent = item.status === "sendt_med_dao" || item.status === "sendt_med_postnord";
   const isSentRetur = item.status === "sendt_retur";
-  const isFinalized = isDestroyed || isPickedUp || isSent || isSentRetur || item.status === "arkiveret";
+  const isFinalized = isDestroyed || isPickedUp || isSent || isSentRetur || isArchived;
   const [reactivating, setReactivating] = useState(false);
 
   const handleReactivate = async () => {
@@ -345,11 +345,11 @@ export function OperatorMailItemDialog({
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("operatorMailItem.notesPlaceholder")} rows={3} />
           </div>
 
-          {isArchivedByUser && (
+          {isArchived && (
             <div className="flex items-center justify-between rounded-md border border-blue-300 bg-blue-50 p-3">
               <div className="flex items-center gap-2">
                 <Archive className="h-4 w-4 text-blue-600" />
-                <span className="text-sm font-medium">{t("operatorMailItem.archivedByUser")}</span>
+                <span className="text-sm font-medium">{t("status.arkiveret")}</span>
               </div>
               <Button variant="outline" size="sm" className="border-blue-300 text-blue-700 hover:bg-blue-100" onClick={handleReactivate} disabled={reactivating}>
                 {reactivating ? t("common.reactivating") : t("common.reactivate")}

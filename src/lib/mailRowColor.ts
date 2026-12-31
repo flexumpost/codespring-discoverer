@@ -1,4 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
+import { isScanOutcome } from "@/lib/mailActions";
 
 type MailStatus = Database["public"]["Enums"]["mail_status"];
 
@@ -29,18 +30,18 @@ export function getMailRowColor(item: {
     return "bg-orange-200 dark:bg-orange-900/40";
   }
 
-  // 1a. Afhentet + arkiveret → grøn (gennemført afhentning)
-  if (item.status === "arkiveret" && item.chosen_action === "afhentet") {
+  // 1a. Afhentet → grøn (gennemført afhentning)
+  if (item.chosen_action === "afhentet") {
     return "bg-green-200 dark:bg-green-900/40";
   }
 
   // 1b. Arkiveret (ikke destruer/afhentet) → grå
-  if (item.status === "arkiveret" && item.chosen_action !== "destruer") {
+  if (item.status === "arkiveret" && item.chosen_action !== "destruer" && item.chosen_action !== "destrueret") {
     return "bg-gray-200 dark:bg-gray-900/40";
   }
 
   // 2. Destruer → rød
-  if (action === "destruer") {
+  if (action === "destruer" || action === "destrueret") {
     return "bg-red-200 dark:bg-red-900/40";
   }
 
@@ -50,7 +51,7 @@ export function getMailRowColor(item: {
   }
 
   // 3b. Scannet men ulæst → lysgrøn
-  if (item.scan_url) {
+  if (isScanOutcome(item)) {
     return "bg-green-100 dark:bg-green-800/40";
   }
 

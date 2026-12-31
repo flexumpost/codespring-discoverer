@@ -720,6 +720,8 @@
     "send": "Forsendelse",
     "afhentning": "Afhentning",
     "gratis_afhentning": "Gratis afhentning",
+    "afhentet": "Afhentet",
+    "destrueret": "Destrueret",
     "destruer": "Destruer",
     "daglig": "Læg på kontoret",
     "anden_afhentningsdag": "Anden afhentningsdag",

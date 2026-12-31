@@ -78,6 +78,13 @@
       "when": 1798714584869,
       "tag": "0010_lock_picked_up_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798715183328,
+      "tag": "0011_restore_archived_mail_to_original_state",
+      "breakpoints": true
     }
   ]
 }

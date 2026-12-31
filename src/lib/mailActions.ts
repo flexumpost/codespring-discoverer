@@ -43,30 +43,43 @@ export function formatI18nDate(date: Date, t: TFunction): string {
 
 /* ── Completion state ── */
 
-/** Picked-up mail has left the building: it can only be archived, never reactivated or changed. */
-export function isPickedUpMail(item: { chosen_action: string | null }): boolean {
-  return item.chosen_action === "afhentet";
-}
-
-/** Archived mail can be reactivated unless it was picked up or destroyed. */
-export function canReactivateMail(item: { chosen_action: string | null; status: string }): boolean {
-  return item.status === "arkiveret" && !isPickedUpMail(item) && item.chosen_action !== "destruer";
-}
-
-/** True when a mail item has been fully handled (sent, scanned, picked up or destroyed) and may be archived. */
-export function isMailCompleted(item: {
+interface MailState {
   chosen_action: string | null;
   scan_url: string | null;
   status: string;
-}): boolean {
-  return (
-    item.status === "sendt_med_dao" ||
-    item.status === "sendt_med_postnord" ||
-    item.status === "sendt_retur" ||
-    !!item.scan_url ||
-    isPickedUpMail(item) ||
-    item.chosen_action === "destruer"
-  );
+  scanned_at?: string | null;
+}
+
+export const SCAN_RETENTION_DAYS = 30;
+
+const SENT_STATUSES = ["sendt_med_dao", "sendt_med_postnord", "sendt_retur"];
+
+/** True when the scan itself is the outcome, i.e. no other action was chosen after scanning. */
+export function isScanOutcome(item: Pick<MailState, "chosen_action" | "scan_url">): boolean {
+  return !!item.scan_url && ["scan", "standard_scan"].includes(item.chosen_action ?? "scan");
+}
+
+/** Scanned mail is kept for 30 days; after that it is destroyed unless another action was chosen in time. */
+export function isScanExpired(item: MailState): boolean {
+  return isScanOutcome(item) && !SENT_STATUSES.includes(item.status) && !!item.scanned_at &&
+    Date.now() - new Date(item.scanned_at).getTime() >= SCAN_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Physically destroyed. "destruer" on active mail is only a pending request. */
+export function isDestroyedMail(item: MailState): boolean {
+  return item.chosen_action === "destrueret" ||
+    (item.chosen_action === "destruer" && item.status === "arkiveret") ||
+    isScanExpired(item);
+}
+
+/** We no longer have the item (picked up or destroyed), so it can only be archived. */
+export function isGoneMail(item: MailState): boolean {
+  return item.chosen_action === "afhentet" || isDestroyedMail(item);
+}
+
+/** True when a mail item has been fully handled (sent, scanned, picked up or destroyed) and may be archived. */
+export function isMailCompleted(item: MailState): boolean {
+  return SENT_STATUSES.includes(item.status) || isScanOutcome(item) || isGoneMail(item);
 }
 
 /* ── Action card builder ── */
@@ -79,6 +92,7 @@ interface BuildCardsInput {
     chosen_action: string | null;
     scan_url: string | null;
     status: string;
+    scanned_at?: string | null;
     mail_type: string;
   };
   tier: Tier;
@@ -276,21 +290,21 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
     item.status === "sendt_med_dao" ||
     item.status === "sendt_med_postnord" ||
     item.status === "sendt_retur";
-  const isPickedUp = isPickedUpMail(item);
+  const isGone = isGoneMail(item);
   const isScanned = !!item.scan_url && !isArchived && !isSent;
-  const hasPendingChoice = !!item.chosen_action && !isArchived && !isSent && !isPickedUp && !item.scan_url;
+  const hasPendingChoice = !!item.chosen_action && !isArchived && !isSent && !isGone && !item.scan_url;
 
   // Helper: build a list of kinds, dropping nulls
   const compact = (...kinds: (ActionCard | null)[]): ActionCard[] =>
     kinds.filter((c): c is ActionCard => !!c);
 
-  // 1. Archived → just reactivate (never for picked up or destroyed items)
+  // 1. Archived is only storage → reactivate returns the item to its original state
   if (isArchived) {
-    return canReactivateMail(item) ? [specialReactivate(t)] : [];
+    return [specialReactivate(t)];
   }
 
-  // 2. Sent / picked up → archive
-  if (isSent || isPickedUp) {
+  // 2. Sent / picked up / destroyed → archive
+  if (isSent || isGone) {
     return [specialArchive(t)];
   }
 
@@ -334,7 +348,8 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
       makeCard("fast_pickup", tier, "brev", t),
       makeCard("destroy", tier, "brev", t),
     );
-    return [...cards, specialArchive(t)];
+    const choices = cards.filter((c) => c.action !== item.chosen_action);
+    return isMailCompleted(item) ? [...choices, specialArchive(t)] : choices;
   }
 
   // Default letter (new / pending)

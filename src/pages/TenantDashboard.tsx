@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MailItemLogSheet } from "@/components/MailItemLogSheet";
 import { ChooseActionDialog } from "@/components/ChooseActionDialog";
-import { buildActionCards, canReactivateMail, isMailCompleted } from "@/lib/mailActions";
+import { buildActionCards, isDestroyedMail, isMailCompleted, isScanOutcome } from "@/lib/mailActions";
 import { baseTier, getNextFreeDay, hasMondayAndThursday, lettersPortoIncluded, isFreeScanDay } from "@/lib/tiers";
 import type { Database } from "@/integrations/supabase/types";
 import type { TFunction } from "i18next";
@@ -55,6 +55,8 @@ function getActionLabelsMap(t: TFunction): Record<string, string> {
     afhentning: t("actions.afhentning"),
     gratis_afhentning: t("actions.gratis_afhentning"),
     destruer: t("actions.destruer"),
+    destrueret: t("actions.destrueret"),
+    afhentet: t("actions.afhentet"),
     daglig: t("actions.daglig"),
     anden_afhentningsdag: t("actions.anden_afhentningsdag"),
     standard_forsendelse: t("actions.standard_forsendelse"),
@@ -187,9 +189,9 @@ function getItemFee(
     };
     const p = prices[tenantTypeName!];
     const effective = chosenAction || defaultAction;
-    if (effective === "destruer") return "0 kr.";
+    if (effective === "destruer" || effective === "destrueret") return "0 kr.";
     if (effective === "send" || effective === "standard_forsendelse") return p.feePorto;
-    if (effective === "afhentning" || effective === "anden_afhentningsdag") return p.fee;
+    if (["afhentning", "anden_afhentningsdag", "afhentet"].includes(effective ?? "")) return p.fee;
     return p.feePorto;
   }
 
@@ -364,9 +366,12 @@ function getStatusDisplay(
   defaultPackageAction?: string | null,
   rawTier?: string | null
 ): [string, string?] {
-  if (item.chosen_action === "afhentet" && item.status === "arkiveret") {
+  if (item.chosen_action === "afhentet") {
     const d = new Date((item as any).updated_at ?? Date.now());
     return [`${t("statusDisplay.pickedUp")} ${formatDateTimeWithMonth(d, t)}`];
+  }
+  if (isDestroyedMail(item)) {
+    return [t(item.scan_url ? "statusDisplay.letterDestroyed" : "statusDisplay.destroyed")];
   }
   if (item.status === "sendt_med_dao") {
     const d = new Date((item as any).updated_at ?? Date.now());
@@ -386,11 +391,8 @@ function getStatusDisplay(
   if (item.chosen_action === "scan" && !item.scan_url) {
     return [t("statusDisplay.awaitingScan"), t("statusDisplay.scannedWithin24h")];
   }
-  if ((item.chosen_action === "scan" || item.chosen_action === "standard_scan") && item.scan_url) {
+  if (isScanOutcome(item)) {
     const daysLeft = getDaysLeftForScan(item.scanned_at ?? null);
-    if (daysLeft !== null && daysLeft <= 0) {
-      return [t("statusDisplay.letterDestroyed")];
-    }
     const statusLabel = item.status === "ulaest" ? t("statusDisplay.unread") : item.status === "laest" ? t("statusDisplay.read") : t("statusDisplay.scanned");
     const subtitle = daysLeft !== null ? t("statusDisplay.physicalLetterKept", { days: daysLeft }) : undefined;
     return [statusLabel, subtitle];
@@ -423,7 +425,7 @@ function getStatusDisplay(
     return [t("statusDisplay.pickedUpAt"), formatI18nDate(nextDate, t)];
   }
   if (item.chosen_action === "destruer") {
-    return [t("statusDisplay.destroyed")];
+    return [t("statusDisplay.destroyedLabel")];
   }
   if (item.chosen_action === "daglig") {
     return [t("statusDisplay.officeDelivery")];
@@ -1180,7 +1182,7 @@ const TenantDashboard = ({ overrideTenantId }: TenantDashboardProps = {}) => {
                     className="h-8 text-xs whitespace-nowrap"
                     data-tour="mail-action"
                     onClick={() => setActionDialogItem(item)}
-                    disabled={hasUnpaidInvoice || (item.status === "arkiveret" && !canReactivateMail(item))}
+                    disabled={hasUnpaidInvoice}
                   >
                     {t("tenantDashboard.selectAction")}
                   </Button>
@@ -1312,7 +1314,7 @@ const TenantDashboard = ({ overrideTenantId }: TenantDashboardProps = {}) => {
                 {t("tenantDashboard.downloadScan")}
               </Button>
             )}
-            {selectedItem && canReactivateMail(selectedItem) && (
+            {selectedItem?.status === "arkiveret" && (
               <Button
                 variant="outline"
                 onClick={() => reactivateMutation.mutate(selectedItem!.id)}
