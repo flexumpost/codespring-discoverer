@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MailItemLogSheet } from "@/components/MailItemLogSheet";
 import { ChooseActionDialog } from "@/components/ChooseActionDialog";
-import { buildActionCards, isDestroyedMail, isMailCompleted, isScanOutcome } from "@/lib/mailActions";
+import { buildActionCards, isDestroyedMail, isDestructionRequested, isMailCompleted, isScanOutcome } from "@/lib/mailActions";
 import { baseTier, getNextFreeDay, hasMondayAndThursday, lettersPortoIncluded, isFreeScanDay } from "@/lib/tiers";
 import type { Database } from "@/integrations/supabase/types";
 import type { TFunction } from "i18next";
@@ -1176,16 +1176,22 @@ const TenantDashboard = ({ overrideTenantId }: TenantDashboardProps = {}) => {
                   })()}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs whitespace-nowrap"
-                    data-tour="mail-action"
-                    onClick={() => setActionDialogItem(item)}
-                    disabled={hasUnpaidInvoice}
-                  >
-                    {t("tenantDashboard.selectAction")}
-                  </Button>
+                  {isDestructionRequested(item) ? (
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {t("tenantDashboard.destructionRequestLocked")}
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs whitespace-nowrap"
+                      data-tour="mail-action"
+                      onClick={() => setActionDialogItem(item)}
+                      disabled={hasUnpaidInvoice}
+                    >
+                      {t("tenantDashboard.selectAction")}
+                    </Button>
+                  )}
                 </TableCell>
                 <TableCell>
                   {(() => {

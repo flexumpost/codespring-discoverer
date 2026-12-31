@@ -168,6 +168,7 @@
     "shipmentDetails": "Forsendelsesdetaljer",
     "selectAction": "Vælg handling",
     "cancelAction": "Annuller handling",
+    "destructionRequestLocked": "Destruktion kan ikke fortrydes",
     "reactivateShipment": "Genaktivér forsendelse",
     "scanPreviewLoading": "Indlæser forhåndsvisning…",
     "downloadScan": "Download scanning",

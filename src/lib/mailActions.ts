@@ -82,6 +82,22 @@ export function isMailCompleted(item: MailState): boolean {
   return SENT_STATUSES.includes(item.status) || isScanOutcome(item) || isGoneMail(item);
 }
 
+/** A destruction request is locked for tenants as soon as it is placed. */
+export function isDestructionRequested(item: MailState): boolean {
+  return item.chosen_action === "destruer" && !isMailCompleted(item);
+}
+
+const CANCELLABLE_STATUSES = ["ny", "afventer_handling", "ulaest", "laest"];
+
+/** Tenants may cancel an ordinary choice only while the physical mail is still unhandled. */
+export function canCancelMailAction(item: MailState): boolean {
+  return !!item.chosen_action &&
+    !isDestructionRequested(item) &&
+    !isMailCompleted(item) &&
+    !item.scan_url &&
+    CANCELLABLE_STATUSES.includes(item.status);
+}
+
 /* ── Action card builder ── */
 
 
@@ -293,6 +309,7 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
   const isGone = isGoneMail(item);
   const isScanned = !!item.scan_url && !isArchived && !isSent;
   const hasPendingChoice = !!item.chosen_action && !isArchived && !isSent && !isGone && !item.scan_url;
+  const canCancel = canCancelMailAction(item);
 
   // Helper: build a list of kinds, dropping nulls
   const compact = (...kinds: (ActionCard | null)[]): ActionCard[] =>
@@ -303,12 +320,17 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
     return [specialReactivate(t)];
   }
 
-  // 2. Sent / picked up / destroyed → archive
+  // 2. A requested destruction cannot be cancelled or replaced by the tenant.
+  if (isDestructionRequested(item)) {
+    return [];
+  }
+
+  // 3. Sent / picked up / destroyed → archive
   if (isSent || isGone) {
     return [specialArchive(t)];
   }
 
-  // 3. Packages
+  // 4. Packages
   if (!isLetter) {
     if (isScanned) {
       // packages aren't scanned, but in case → archive
@@ -324,12 +346,12 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
     );
     if (hasPendingChoice) {
       const filtered = cards.filter((c) => c.action !== item.chosen_action);
-      return [...filtered, specialCancel(t)];
+      return [...filtered, ...(canCancel ? [specialCancel(t)] : [])];
     }
     return cards;
   }
 
-  // 4. Letters
+  // 5. Letters
   if (isScanned) {
     // already scanned but not sent/picked up → send/pickup/destroy
     const cards = compact(
@@ -380,7 +402,7 @@ export function buildActionCards({ item, tier, rawTier, t }: BuildCardsInput): A
   }
   if (hasPendingChoice) {
     const filtered = cards.filter((c) => c.action !== item.chosen_action);
-    return [...filtered, specialCancel(t)];
+    return [...filtered, ...(canCancel ? [specialCancel(t)] : [])];
   }
   if (item.mail_type !== "pakke" && lettersPortoIncluded(rawTier)) {
     return cards.map((c) => ({ ...c, price: c.price?.replace(" + porto", "") }));

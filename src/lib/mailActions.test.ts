@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildActionCards, isDestroyedMail, isMailCompleted } from "./mailActions";
+import { buildActionCards, canCancelMailAction, isDestroyedMail, isDestructionRequested, isMailCompleted } from "./mailActions";
 
 const t = ((key: string) => key) as never;
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -49,5 +49,27 @@ describe("scanned mail", () => {
   it("is not destroyed when another action was chosen in time", () => {
     expect(isDestroyedMail(mail("send", "afventer_handling", 31))).toBe(false);
     expect(isMailCompleted(mail("send", "afventer_handling", 31))).toBe(false);
+  });
+});
+
+
+describe("cancelling a choice", () => {
+  it("allows cancelling an ordinary choice before the mail is handled", () => {
+    expect(canCancelMailAction(mail("send", "afventer_handling"))).toBe(true);
+    expect(actions(mail("send", "afventer_handling"))).toContain("__cancel__");
+  });
+
+  it("never allows a requested destruction to be cancelled or replaced", () => {
+    expect(isDestructionRequested(mail("destruer", "afventer_handling"))).toBe(true);
+    expect(canCancelMailAction(mail("destruer", "afventer_handling"))).toBe(false);
+    expect(actions(mail("destruer", "afventer_handling"))).toEqual([]);
+  });
+
+  it("does not allow cancellation after scanning, sending, pickup or archiving", () => {
+    expect(canCancelMailAction(mail("scan", "laest", 1))).toBe(false);
+    expect(canCancelMailAction(mail("send", "sendt_med_dao"))).toBe(false);
+    expect(canCancelMailAction(mail("afhentet", "laest"))).toBe(false);
+    expect(canCancelMailAction(mail("send", "arkiveret"))).toBe(false);
+    expect(actions(mail("scan", "laest", 1))).not.toContain("__cancel__");
   });
 });
